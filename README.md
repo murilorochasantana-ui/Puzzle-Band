@@ -153,12 +153,3 @@ modelo novo. Detalhes: [docs/modelo.md](docs/modelo.md).
 | [docs/app.md](docs/app.md) | App do cuidador: telas, `env.json`, como rodar (emulador e celular) e limitações |
 | [docs/design-app.md](docs/design-app.md) | Design do app (UX/UI): paleta com contrastes, tipografia, acessibilidade para o TEA e antes/depois de cada tela |
 | [docs/avaliacao_dataset.md](docs/avaliacao_dataset.md) | Avaliação do dataset sintético original (registro histórico) |
-
-## Créditos
-
-As telas do app do cuidador (home, gráficos, configurações e um login só visual, removido em 11/2026) vieram do
-repositório [mariafernandarsantos/puzzleband](https://github.com/mariafernandarsantos/puzzleband)
-(pasta `frontend/`, Flutter). Aqui os dados fixos foram trocados pelos dados
-recebidos da pulseira via MQTT, e o visual foi redesenhado para o público do TEA
-([docs/design-app.md](docs/design-app.md)).
-
