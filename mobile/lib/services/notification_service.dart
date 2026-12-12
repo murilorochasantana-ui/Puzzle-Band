@@ -94,6 +94,29 @@ class NotificationService {
   static const tituloPausado = 'Monitoramento pausado';
   static const textoPausado = 'Os alertas com o app fechado pararam. Toque para corrigir.';
 
+  /// Payload dos avisos "Monitoramento pausado" (abrem "Configurar alertas").
+  static const payloadConfigurarAlertas = 'configurar_alertas';
+
+  /// O app foi aberto (estava fechado) pelo toque numa notificacao de
+  /// ALERTA: o payload dela e o id do episodio (regra_de_notificacao.dart).
+  /// Le a intent da Activity; nao precisa do init(). Falha: false.
+  static Future<bool> abertoPorAlerta() async {
+    try {
+      final detalhes = await FlutterLocalNotificationsPlugin()
+          .getNotificationAppLaunchDetails()
+          .timeout(const Duration(milliseconds: 500));
+      if (detalhes == null || !detalhes.didNotificationLaunchApp) return false;
+      return ehPayloadDeAlerta(detalhes.notificationResponse?.payload);
+    } catch (e) {
+      debugPrint('Falha ao ler a notificacao que abriu o app: $e');
+      return false;
+    }
+  }
+
+  /// Alertas levam o id do episodio; os outros avisos, outro payload ou nenhum.
+  static bool ehPayloadDeAlerta(String? payload) =>
+      payload != null && payload.isNotEmpty && payload != payloadConfigurarAlertas;
+
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
@@ -199,7 +222,7 @@ class NotificationService {
         title: tituloPausado,
         body: textoPausado,
         notificationDetails: _detalhesPausado,
-        payload: 'configurar_alertas',
+        payload: payloadConfigurarAlertas,
       );
     } catch (e) {
       debugPrint('Falha ao mostrar o aviso de monitoramento pausado: $e');
@@ -222,7 +245,7 @@ class NotificationService {
         scheduledDate: tz.TZDateTime.from(DateTime.now().add(depois), tz.UTC),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         notificationDetails: _detalhesPausado,
-        payload: 'configurar_alertas',
+        payload: payloadConfigurarAlertas,
       );
     } catch (e) {
       debugPrint('Falha ao armar o vigia do monitoramento: $e');

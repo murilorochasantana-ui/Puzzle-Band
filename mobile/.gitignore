@@ -43,6 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# Saida de build que as versoes novas do Flutter/Gradle criam em android/
+/android/build/
 
 # Configuracao do broker com a senha do usuario "app" (copie de env.example.json)
 /env.json

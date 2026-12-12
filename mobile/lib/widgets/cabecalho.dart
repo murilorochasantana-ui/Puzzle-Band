@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Logo (fita de quebra-cabeca) num selo branco. O PNG nao tem
-/// transparencia: o selo branco funciona no tema claro e no escuro. A fita
-/// ocupa so o terco central do PNG (margem branca dos lados), por isso o
-/// recorte quadrado (BoxFit.cover) mostra a fita inteira e maior.
+/// Logo (pecas de quebra-cabeca com a silhueta de uma crianca) num selo
+/// branco. A silhueta e vazada no PNG: o selo branco a mostra branca, como no
+/// logo original, no tema claro e no escuro.
 class LogoSelo extends StatelessWidget {
   const LogoSelo({super.key, this.tamanho = 40, this.raio = 12});
 
@@ -18,14 +17,14 @@ class LogoSelo extends StatelessWidget {
       child: Container(
         width: tamanho,
         height: tamanho,
-        padding: EdgeInsets.all(tamanho * 0.06),
+        padding: EdgeInsets.all(tamanho * 0.1),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: CoresApp.fundoDoLogo,
           borderRadius: BorderRadius.circular(raio),
           border: Border.all(color: CoresApp.of(context).divisoria),
         ),
-        child: Image.asset('lib/assets/autismo.png', fit: BoxFit.cover),
+        child: Image.asset('lib/assets/logo.png', fit: BoxFit.contain),
       ),
     );
   }

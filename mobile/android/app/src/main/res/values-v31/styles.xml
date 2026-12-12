@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ (API 31) com o tema claro: o sistema mostra a splash dele
+         (fundo + icone do app). O fundo e o mesmo da tela de abertura do app
+         (@color/fundo_app, #F0F3F5), para nao trocar de cor na passagem. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:colorBackground">@color/fundo_app</item>
+        <item name="android:windowSplashScreenBackground">@color/fundo_app</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:colorBackground">@color/fundo_app</item>
+    </style>
+</resources>

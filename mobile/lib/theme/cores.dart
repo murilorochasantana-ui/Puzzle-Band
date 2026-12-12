@@ -103,7 +103,7 @@ class CoresApp extends ThemeExtension<CoresApp> {
 
   static CoresApp of(BuildContext context) => Theme.of(context).extension<CoresApp>()!;
 
-  /// Fundo do selo do logo nos dois temas: o PNG da fita tem fundo branco.
+  /// Fundo do selo do logo nos dois temas: a silhueta vazada do logo fica branca.
   static const fundoDoLogo = Color(0xFFFFFFFF);
 
   static const claro = CoresApp(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config/app_config.dart';
+import 'screens/abertura.dart';
 import 'screens/home_screen.dart';
 import 'screens/graficos_screen.dart';
 import 'screens/historico_screen.dart';
@@ -31,6 +32,34 @@ Future<void> main() async {
     final texto = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Atkinson Hyperlegible Next'], texto);
   });
+  // Tocar numa notificacao de alerta com o app fechado: direto ao Inicio,
+  // sem a animacao de abertura
+  final porAlerta = await NotificationService.abertoPorAlerta();
+
+  // A abertura (screens/abertura.dart) aparece ja e toca enquanto o app se
+  // prepara; nada do preparo depende dela (notificacoes e servico em
+  // primeiro plano sao configurados mesmo se a abertura falhar)
+  final preparo = _prepararApp();
+  runApp(AberturaDoApp(app: preparo.then((p) => p.arvore), pularAnimacao: porAlerta));
+
+  final _AppPreparado pronto;
+  try {
+    pronto = await preparo;
+  } catch (e) {
+    return; // a abertura mostra a mensagem de erro
+  }
+  // Primeiro descobre se o servico ja roda (aberto depois de fechado, ou
+  // religado no boot): so entao conecta, ja sabendo quem notifica
+  await pronto.configuracao.atualizar();
+  pronto.configuracao.retomar();
+  unawaited(pronto.service.iniciar());
+}
+
+typedef _AppPreparado = ({Widget arvore, ConfiguracaoDeAlertas configuracao, MqttService service});
+
+/// Tudo o que o app precisa antes da primeira tela. "Pronto" = este Future
+/// terminou.
+Future<_AppPreparado> _prepararApp() async {
   final prefs = await SharedPreferences.getInstance();
   final notificacoes = NotificationService();
   await notificacoes.init();
@@ -87,25 +116,20 @@ Future<void> main() async {
     mqtt: service,
   );
 
-  runApp(AppScope(
+  final arvore = AppScope(
     service: service,
     child: PreferenciasScope(
       preferencias: preferencias,
       child: ConfiguracaoScope(configuracao: configuracao, child: const PuzzleBandApp()),
     ),
-  ));
-
-  // Primeiro descobre se o servico ja roda (aberto depois de fechado, ou
-  // religado no boot): so entao conecta, ja sabendo quem notifica
-  await configuracao.atualizar();
-  configuracao.retomar();
-  unawaited(service.iniciar());
+  );
+  return (arvore: arvore, configuracao: configuracao, service: service);
 }
 
 class PuzzleBandApp extends StatefulWidget {
   const PuzzleBandApp({super.key, this.rotaInicial = '/'});
 
-  /// Tela de abertura ('/' = Inicio, passando antes por "Configurar alertas"
+  /// Primeira tela ('/' = Inicio, passando antes por "Configurar alertas"
   /// na primeira abertura; o app nao tem login). Os testes abrem direto em
   /// outra aba.
   final String rotaInicial;
