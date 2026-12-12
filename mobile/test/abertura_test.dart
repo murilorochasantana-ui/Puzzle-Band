@@ -179,6 +179,13 @@ void main() {
     await avancar(tester, const Duration(seconds: 4));
   });
 
+  testWidgets('icone completo com o encaixe amarelo antes da entrada das letras', (tester) async {
+    await abrir(tester, Completer<Widget>().future);
+    await avancar(tester, const Duration(milliseconds: 500));
+    await expectLater(find.byType(AberturaDoApp), matchesGoldenFile('goldens/abertura_icone_completo.png'));
+    await avancar(tester, const Duration(seconds: 3));
+  });
+
   for (final tamanho in const [Size(360, 640), Size(390, 844), Size(430, 932)]) {
     final nome = '${tamanho.width.toInt()}x${tamanho.height.toInt()}';
     testWidgets('$nome: a animacao centralizada, no tamanho da regra, em todos os quadros', (tester) async {

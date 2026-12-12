@@ -224,9 +224,9 @@ class TelaDeAbertura extends StatelessWidget {
   final bool esperando;
   final Object? erro;
 
-  /// Tamanho da view do Lottie para uma largura de tela: o icone ocupa 32%
-  /// da largura (no maximo 220) e a tela de desenho (1600 x 800) tem 2,2309
-  /// vezes a largura dele.
+  /// O corpo do icone ocupa 32% da largura (no maximo 220). O encaixe
+  /// amarelo ocupa mais espaco enquanto o icone aparece sozinho e se
+  /// recolhe no Lottie quando entram as letras.
   static Size tamanhoDaAnimacao(double larguraDaTela) {
     final larguraIcone = math.min(larguraDaTela * 0.32, 220.0);
     final largura = larguraIcone * 2.2309;
