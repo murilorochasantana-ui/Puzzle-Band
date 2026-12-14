@@ -21,6 +21,22 @@ String falaDoDia(DateTime dia, ContagemDia c, {required bool hoje}) {
   return '${diaPorExtenso(dia)}${hoje ? ', hoje' : ''}: $resumo';
 }
 
+/// Altura que um dia precisa: numero (titleSmall) + pilula da contagem
+/// (labelSmall com altura 1.2, ver [_Contagem]) + o padding de 2 dp em
+/// volta + o contorno de hoje/escolhido (o Ink transforma a borda da
+/// decoracao em padding interno, em cima e embaixo) + folga.
+double alturaDoDia(TextTheme texto, TextScaler escala) {
+  final numero = texto.titleSmall!;
+  final contagem = texto.labelSmall!;
+  return escala.scale(numero.fontSize!) * (numero.height ?? 1.2) +
+      escala.scale(contagem.fontSize!) * _alturaContagem +
+      2 * 2 +
+      2 * Calendario.contornoEscolhido +
+      Espaco.xs;
+}
+
+const _alturaContagem = 1.2;
+
 /// Calendario do mes no topo do Historico, pela AVALIACAO DO CUIDADOR:
 ///   - fundo amarelo: 1 a 5 crises confirmadas; vermelho: mais de 5;
 ///   - numero pequeno no dia: quantas crises foram confirmadas;
@@ -154,8 +170,10 @@ class _Grade extends StatelessWidget {
     final diasNoMes = DateTime(mes.year, mes.month + 1, 0).day;
     final deslocamento = DateTime(mes.year, mes.month).weekday % 7; // domingo = 0
     final semanas = ((deslocamento + diasNoMes) / 7).ceil();
-    // Numero do dia + marcador da contagem, com folga para a fonte ampliada
-    final altura = max(Calendario.dia, escala.scale(36) + Espaco.m);
+    // Numero do dia + pilula da contagem, medidos pelos estilos reais. No
+    // Android a escala da fonte e nao linear (texto pequeno cresce mais que
+    // o grande), entao cada tamanho e escalado separadamente.
+    final altura = max(Calendario.dia, alturaDoDia(texto, escala));
 
     return Column(
       children: [
@@ -309,7 +327,7 @@ class _Contagem extends StatelessWidget {
         style: Theme.of(context).textTheme.labelSmall!.copyWith(
               color: par.fundo,
               fontWeight: FontWeight.w700,
-              height: 1.2,
+              height: _alturaContagem,
               fontFeatures: Tipografia.tabular,
             ),
       ),

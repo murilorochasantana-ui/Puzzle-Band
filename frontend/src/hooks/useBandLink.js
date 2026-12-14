@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import mqtt from 'mqtt';
 import {
   parseAlert,
-  parseAppStatus,
   parseBandStatus,
   parseHistory,
   parseReading,
@@ -10,6 +9,7 @@ import {
   parseState,
 } from './parseMessages';
 import { buildControlMessage, buildEvaluationMessage, topicsFor } from './buildMessages';
+import { updateAppPresence } from './appPresence';
 
 // Ligacao do PAINEL (site) com o broker (WebSocket + TLS). O site nao
 // processa nada: a pulseira (simulator/) roda o modelo, os episodios e o
@@ -29,7 +29,7 @@ import { buildControlMessage, buildEvaluationMessage, topicsFor } from './buildM
 // de vir do broker e ja e posterior ao reset.
 //
 // Status do broker: conectando | conectado | desconectado | erro
-// Status da pulseira e do app: online | offline | desconhecido (sem mensagem ainda)
+// Status da pulseira: online | offline | desconhecido (sem mensagem ainda)
 
 function readConfig() {
   const env = import.meta.env;
@@ -58,7 +58,7 @@ export default function useBandLink({ maxBuffer }) {
   const [readings, setReadings] = useState([]);
   const [brokerStatus, setBrokerStatus] = useState('conectando');
   const [bandStatus, setBandStatus] = useState('desconhecido');
-  const [appStatus, setAppStatus] = useState('desconhecido');
+  const [appPresence, setAppPresence] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [state, setState] = useState(null); // ultimo estado (parseState)
   const [history, setHistory] = useState(null); // ultimo historico (parseHistory)
@@ -104,7 +104,7 @@ export default function useBandLink({ maxBuffer }) {
       setBrokerStatus(lastError ? 'erro' : 'desconectado');
       // sem conexao nao sabemos mais se a pulseira e o app estao online
       setBandStatus('desconhecido');
-      setAppStatus('desconhecido');
+      setAppPresence(null);
     });
     client.on('error', (err) => {
       if (disposed) return;
@@ -137,12 +137,13 @@ export default function useBandLink({ maxBuffer }) {
         const status = parseBandStatus(text);
         if (status) setBandStatus(status);
       } else if (topic === topics.appStatus) {
-        const status = parseAppStatus(text);
-        if (status) setAppStatus(status);
+        const receivedAt = Date.now();
+        setAppPresence((prev) => updateAppPresence(prev, text, packet?.retain, receivedAt));
       } else if (topic === topics.comando) {
         if (packet?.retain) return; // retida, ao conectar: a memoria ja e posterior ao reset
         const order = parseResetCommand(text);
         if (!order) return;
+        setAppPresence(null);
         setReadings([]);
         setState(null);
         setHistory(null);
@@ -167,7 +168,7 @@ export default function useBandLink({ maxBuffer }) {
       setResetNotice(null);
       setBrokerStatus('conectando');
       setBandStatus('desconhecido');
-      setAppStatus('desconhecido');
+      setAppPresence(null);
       setErrorMessage(null);
     };
   }, [maxBuffer]);
@@ -204,7 +205,7 @@ export default function useBandLink({ maxBuffer }) {
     dismissResetNotice: () => setResetNotice(null),
     brokerStatus: configured ? brokerStatus : 'erro',
     bandStatus: configured ? bandStatus : 'desconhecido',
-    appStatus: configured ? appStatus : 'desconhecido',
+    appPresence: configured ? appPresence : null,
     error: configured ? errorMessage : `Configuração ausente no .env: ${missing.join(', ')}`,
     childId: config.childId,
     connected: configured && brokerStatus === 'conectado',

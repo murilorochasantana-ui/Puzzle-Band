@@ -50,8 +50,8 @@ import {
 
 export const MAX_BUFFER = 300; // 5 min de sinal a 1 Hz (o gatilho usa ate 6 min de memoria propria)
 export const RECOVERY_TIMEOUT_MS = 5000; // espera pelas mensagens retidas (historico, comando) ao iniciar
-// O "offline" do app (Last Will) chega ate ~90 s depois da queda (1,5 x
-// keepalive de 60 s): o reenvio comeca 5 min antes, para cobrir esse atraso.
+// O Last Will pode atrasar ~23 s (ate ~90 s no app antigo). O reenvio
+// comeca 5 min antes para cobrir esse atraso.
 export const RESEND_MARGIN_MS = 5 * MINUTE_MS;
 
 // ---------------------------------------------------------------------------

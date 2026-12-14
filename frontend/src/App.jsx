@@ -10,6 +10,7 @@ import EpisodeHistory from './components/EpisodeHistory';
 import ThemeToggle from './components/ThemeToggle';
 import { formatClock } from './components/formatTime';
 import useBandLink from './hooks/useBandLink';
+import { appStatusAt } from './hooks/appPresence';
 import useControlSender from './hooks/useControlSender';
 import { CALM_CONTROL, GYRO_ACTIONS, REGULARIDADE } from './model/simulate';
 import { MODEL_DESCRIPTION } from './modelMeta';
@@ -109,7 +110,7 @@ function App() {
       <ConnectionStatus
         brokerStatus={link.brokerStatus}
         bandStatus={link.bandStatus}
-        appStatus={link.appStatus}
+        appStatus={appStatusAt(link.appPresence, now)}
         error={link.error}
       />
 

@@ -1,9 +1,9 @@
 // Servico MQTT unico do app do cuidador (ver docs/mqtt.md e docs/app.md).
 //
-//   - conecta no broker com TLS (porta 8883), keepalive de 60 s e reconexao
+//   - conecta no broker com TLS (porta 8883), keepalive de 15 s e reconexao
 //     automatica;
 //   - Last Will "offline" (retain) em puzzleband/<id>/app/status e "online"
-//     (retain) a cada conexao - o site mostra "App do cuidador: conectado";
+//     com horario (retain) a cada conexao e a cada 5 s;
 //   - assina estado, alertas, historico, status e resumo_minuto (da pulseira);
 //   - publica ack ("Estou ciente") e avaliacao (confirmar/descartar gatilho);
 //   - guarda os ultimos 5 min de leituras do estado (todas as metricas) para
@@ -322,8 +322,8 @@ class MqttService extends ChangeNotifier {
     final id = _clienteId;
     final client = MqttServerClient.withPort(config.host, id, config.port)
       ..secure = true // TLS (8883); certificado do EMQX Cloud validado pelas CAs do sistema
-      ..keepAlivePeriod = 60
-      ..disconnectOnNoResponsePeriod = 20 // sem PINGRESP em 20 s: conexao morta, reconecta
+      ..keepAlivePeriod = 15
+      ..disconnectOnNoResponsePeriod = 10 // sem PINGRESP em 10 s: reconecta
       ..connectTimeoutPeriod = 10000
       ..autoReconnect = true
       ..resubscribeOnAutoReconnect = true
@@ -414,16 +414,19 @@ class MqttService extends ChangeNotifier {
   void _aoConectar() {
     _ultimoErro = null;
     _brokerStatus = BrokerStatus.conectado;
-    _presenca?.cancel();
-    if (publicaPresenca) {
-      _publicarPresenca();
-      // Reforco periodico do "online": corrige um "offline" atrasado de uma
-      // conexao antiga (Last Will) que chegue depois desta conexao.
-      _presenca = Timer.periodic(const Duration(seconds: 60), (_) {
-        if (publicaPresenca) _publicarPresenca();
-      });
-    }
+    iniciarPresenca();
     _avisar();
+  }
+
+  @visibleForTesting
+  void iniciarPresenca() {
+    _presenca?.cancel();
+    if (!publicaPresenca || _parado || _descartado) return;
+    _publicarPresenca();
+    // O painel expira a presenca apos 15 s sem sinal.
+    _presenca = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (publicaPresenca) _publicarPresenca();
+    });
   }
 
   void _aoIniciarReconexao() {
@@ -670,7 +673,8 @@ class MqttService extends ChangeNotifier {
   }
 
   void _publicarPresenca() {
-    publicarTexto(_topics.appStatus, 'online', MqttQos.atLeastOnce, retain: true);
+    final texto = jsonEncode({'status': 'online', 'timestamp': _agoraIso(DateTime.now())});
+    publicarTexto(_topics.appStatus, texto, MqttQos.atLeastOnce, retain: true);
   }
 
   String _agoraIso(DateTime agora) => agora.toUtc().toIso8601String();

@@ -64,9 +64,10 @@ escuro: [design-app.md](design-app.md).
   e "Análise (pulseira)" (ao vivo ou sem dados), que indica se o **estado
   publicado pela pulseira** está chegando ao vivo. O modelo roda na pulseira;
   não depende do site estar aberto.
-- **Presença**: o app publica `online`/`offline` (com Last Will) em
-  `puzzleband/<id>/app/status`. O painel do site mostra "App do cuidador:
-  conectado/desconectado". Com o monitoramento ligado, quem publica é o
+- **Presença**: o app publica `online` com horário a cada 5 s em
+  `puzzleband/<id>/app/status`. O painel mostra “desconectado” ao receber
+  `offline` (saída ou Last Will) ou após 15 s sem sinal.
+  Com o monitoramento ligado, quem publica é o
   serviço em primeiro plano (o app continua "conectado" com ele fechado).
 
 ## Telas
@@ -888,12 +889,12 @@ justificativa em `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`), `WAKE_LOCK` e
 
 **Bateria.** O serviço segura um **wake lock parcial** (a CPU fica
 acordada; a tela, não). Ele é necessário: com a tela desligada a CPU
-dorme, o ping do MQTT (a cada 60 s) atrasa e o servidor derruba a conexão,
+dorme, o ping do MQTT (a cada 15 s) atrasa e o servidor derruba a conexão,
 e aí nenhum alerta chega. Por isso o consumo é contínuo e maior que o de um
 app parado: a CPU não entra em sono profundo enquanto o monitoramento estiver
-ligado. O tráfego, ao contrário, é pequeno (o ping, os alertas, o
-histórico, o status e o resumo de cada minuto, ~0,65 MB/dia; não o estado de
-1 mensagem por segundo, que daria ~34 MB/dia). O consumo
+ligado. O tráfego inclui o ping, os alertas, o histórico, a presença a
+cada 5 s e o resumo de cada minuto. A estimativa de ~0,65 MB/dia cobre
+apenas os resumos. O consumo
 real precisa ser medido no piloto (Configurações → Bateria); quem não
 precisar dos alertas com o app fechado pode desligar a opção nos Ajustes. Antes,
 `INTERNET` só existia no manifesto de debug, então um APK de release não teria

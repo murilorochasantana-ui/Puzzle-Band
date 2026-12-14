@@ -293,6 +293,24 @@ void main() {
   });
 
   group('transicoes sem lacuna', () {
+    testWidgets('presenca imediata e a cada 5 s, sem duplicar na reconexao', (tester) async {
+      final app = MqttRegistrado(prefs: prefs, notificacoes: NotificacoesContadas());
+      addTearDown(app.banco.close);
+      app.iniciarPresenca();
+      expect(app.publicados, hasLength(1));
+      await tester.pump(const Duration(seconds: 4));
+      expect(app.publicados, hasLength(1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(app.publicados, hasLength(2));
+      app.iniciarPresenca();
+      await tester.pump(const Duration(seconds: 5));
+      expect(app.publicados, hasLength(4));
+      app.definirServicoRodando(true);
+      await tester.pump(const Duration(seconds: 10));
+      expect(app.publicados, hasLength(4));
+      app.dispose();
+    });
+
     test('servico parou: o app volta a notificar e publica "online" na hora; voltou: o app para', () async {
       final n = NotificacoesContadas();
       final app = MqttRegistrado(prefs: prefs, notificacoes: n);
@@ -307,7 +325,12 @@ void main() {
       // o servico parou (opcao desligada ou morto pelo sistema)
       app.definirServicoRodando(false);
       expect(app.publicaPresenca, isTrue);
-      expect(app.publicados, [('puzzleband/C01/app/status', 'online', true)]);
+      final (topico, texto, retido) = app.publicados.single;
+      expect(topico, 'puzzleband/C01/app/status');
+      expect(retido, isTrue);
+      final sinal = jsonDecode(texto) as Map<String, dynamic>;
+      expect(sinal['status'], 'online');
+      expect(DateTime.parse(sinal['timestamp'] as String).isUtc, isTrue);
       app.tratarMensagem(_alertas, alerta('ep_2', 'atencao'));
       await app.notificacoesPendentes;
       expect(n.titulos, ['Atenção']);

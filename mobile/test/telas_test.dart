@@ -572,6 +572,41 @@ void main() {
     BoxDecoration pintura(WidgetTester tester, int d) =>
         tester.widget<Ink>(find.descendant(of: diaDoCalendario(d), matching: find.byType(Ink))).decoration! as BoxDecoration;
 
+    testWidgets('fonte ampliada não linear (Android): número e contagem cabem no dia', (tester) async {
+      // Como o Android 14+: texto pequeno cresce mais que o grande. Com a
+      // altura do dia calculada so por scale(36), o dia com contagem
+      // estourava ("BOTTOM OVERFLOWED BY 2.0 PIXELS").
+      for (final fator in [1.15, 1.3, 1.5, 1.8, 2.0]) {
+        final mes = DateTime(2026, 12);
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.escuro(),
+          home: MediaQuery(
+            data: MediaQueryData(size: const Size(393, 852), textScaler: _EscalaNaoLinear(fator)),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: CalendarioCrises(
+                  mes: mes,
+                  contagens: {
+                    DateTime(2026, 12, 14): const ContagemDia(confirmadas: 10, pendentes: 39),
+                    DateTime(2026, 12, 12): const ContagemDia(confirmadas: 3),
+                    DateTime(2026, 12, 11): const ContagemDia(pendentes: 2),
+                  },
+                  hoje: DateTime(2026, 12, 14),
+                  escolhido: DateTime(2026, 12, 12),
+                  aberto: true,
+                  primeiroMes: mes,
+                  onMes: (_) {},
+                  onDia: (_) {},
+                  onAlternar: () {},
+                ),
+              ),
+            ),
+          ),
+        ));
+        expect(tester.takeException(), isNull, reason: 'fonte ${fator}x');
+      }
+    });
+
     testWidgets('cor só pelas crises confirmadas: 0, 3 e 7 → sem cor, amarelo e vermelho', (tester) async {
       await mostrar(tester, await calmo(), aba: 2);
       expect(find.text('Novembro de 2026'), findsOneWidget);
@@ -1333,4 +1368,29 @@ void main() {
           'Às 14:32');
     });
   });
+}
+
+/// Escala de fonte nao linear, no espirito da do Android 14+: ate 12 sp
+/// cresce o fator inteiro; acima disso o acrescimo encolhe ate sumir em
+/// 100 sp.
+class _EscalaNaoLinear extends TextScaler {
+  const _EscalaNaoLinear(this.fator);
+
+  final double fator;
+
+  @override
+  double scale(double fontSize) {
+    if (fontSize <= 12) return fontSize * fator;
+    final peso = ((100 - fontSize) / 88).clamp(0.0, 1.0);
+    return fontSize * (1 + (fator - 1) * peso);
+  }
+
+  @override
+  double get textScaleFactor => fator;
+
+  @override
+  bool operator ==(Object other) => other is _EscalaNaoLinear && other.fator == fator;
+
+  @override
+  int get hashCode => fator.hashCode;
 }

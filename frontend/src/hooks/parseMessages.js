@@ -80,15 +80,26 @@ export function parseReading(text) {
   return reading;
 }
 
-// Status de presenca e texto puro: "online" ou "offline". Vale para a
-// pulseira (puzzleband/<id>/status) e para o app (puzzleband/<id>/app/status).
+// Texto puro para a pulseira, o Last Will e as versoes antigas do app.
 export function parseOnlineStatus(text) {
   const value = text.trim().toLowerCase();
   return value === 'online' || value === 'offline' ? value : null;
 }
 
 export const parseBandStatus = parseOnlineStatus;
-export const parseAppStatus = parseOnlineStatus;
+
+export function parseAppPresence(text) {
+  const status = parseOnlineStatus(text);
+  if (status) return { status, sentAt: null };
+  const data = parseObject(text);
+  if (data?.status !== 'online' || !optionalTimestamp(data.timestamp)) return null;
+  return { status: 'online', sentAt: Date.parse(data.timestamp) };
+}
+
+// A pulseira so precisa da transicao offline -> online para reenviar resumos.
+export function parseAppStatus(text) {
+  return parseAppPresence(text)?.status ?? null;
+}
 
 // puzzleband/<id>/estado (pulseira, 1x/s, retain). Mesma exigencia do app:
 // sem `nivel` valido a mensagem e descartada; o resto vira null se vier errado.

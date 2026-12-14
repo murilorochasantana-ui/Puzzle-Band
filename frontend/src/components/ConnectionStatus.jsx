@@ -11,10 +11,9 @@ const BAND_INFO = {
   desconhecido: { color: 'var(--status-warning)', ink: 'var(--status-warning-ink)', icon: '▲', label: 'aguardando status' },
 };
 
-// App do cuidador (puzzleband/<id>/app/status, "online"/"offline" com retain
-// e Last Will). Com o broker conectado, a falta de mensagem retida quer dizer
-// que o app nunca conectou: conta como desconectado.
+// Sem horario confiavel no retido, aguardamos confirmacao ao vivo pelo app.
 const APP_INFO = {
+  verificando: { color: 'var(--status-warning)', ink: 'var(--status-warning-ink)', icon: '▲', label: 'verificando conexão…' },
   online: { color: 'var(--status-good)', ink: 'var(--status-good-ink)', icon: '●', label: 'conectado' },
   offline: { color: 'var(--status-critical)', ink: 'var(--status-critical-ink)', icon: '⛔', label: 'desconectado' },
   sem_broker: { color: 'var(--status-warning)', ink: 'var(--status-warning-ink)', icon: '▲', label: 'sem informação (broker desconectado)' },
@@ -22,7 +21,7 @@ const APP_INFO = {
 
 function appInfo(appStatus, brokerStatus) {
   if (brokerStatus !== 'conectado') return APP_INFO.sem_broker;
-  return appStatus === 'online' ? APP_INFO.online : APP_INFO.offline;
+  return APP_INFO[appStatus] ?? APP_INFO.offline;
 }
 
 function Item({ title, info }) {

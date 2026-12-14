@@ -221,7 +221,8 @@ test('resumo_minuto: o app cai e volta -> a pulseira reenvia desde a queda (com 
 
   client.deliver(TOPIC('app/status'), 'offline'); // Last Will ao vivo, no t = 600 s
   for (const r of calm(60 * 60, 600)) step(r); // 1 h com o app fora
-  client.deliver(TOPIC('app/status'), 'online');
+  const online = JSON.stringify({ status: 'online', timestamp: isoAt(4200) });
+  client.deliver(TOPIC('app/status'), online);
   const resend = minutesSent(client).filter((m) => m.motivo === 'reenvio');
   assert.equal(resend.length, 1);
   const minutes = resend[0].minutos.map((m) => m.minuto);
@@ -231,8 +232,8 @@ test('resumo_minuto: o app cai e volta -> a pulseira reenvia desde a queda (com 
   assert.equal(minutes.at(-1), isoAt(68 * 60));
   assert.equal(minutes.length, 64);
 
-  // o "online" repetido (a cada 60 s) nao reenvia de novo
-  client.deliver(TOPIC('app/status'), 'online');
+  // o "online" repetido (a cada 5 s) nao reenvia de novo
+  client.deliver(TOPIC('app/status'), online);
   assert.equal(minutesSent(client).filter((m) => m.motivo === 'reenvio').length, 1);
   // payload vazio (o reset apagando o retido) e ignorado
   client.deliver(TOPIC('app/status'), '');

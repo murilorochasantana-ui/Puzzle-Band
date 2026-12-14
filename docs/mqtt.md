@@ -87,15 +87,17 @@ aberto em algum navegador. Agora o processamento fica na própria pulseira
 | `puzzleband/<id>/avaliacao` | app e site ("Confirmar gatilho" / "Descartar") | pulseira | 1 | não | Ação do cuidador não pode se perder. Sem retain, para não ser reaplicada a cada reconexão da pulseira. |
 | `puzzleband/<id>/ack` | app ("Estou ciente") | pulseira | 1 | não | Mesmo motivo da avaliação. |
 | `puzzleband/<id>/controle` | site ("Controle da pulseira") | pulseira, só no modo controle | 1 | não | Comando de desenvolvimento. Sem retain: a pulseira começa calma e o site reenvia os valores quando ela fica online. |
-| `puzzleband/<id>/app/status` | app: `online` ao conectar (e a cada 60 s), `offline` ao sair ou como Last Will | site; pulseira (desde 11/2026) | 1 | sim | Indicador "App do cuidador: conectado/desconectado" no site. A pulseira usa a volta para `online` para reenviar os resumos de minuto que o app perdeu. |
+| `puzzleband/<id>/app/status` | app: `online` com horário ao conectar e a cada 5 s, `offline` ao sair ou como Last Will | site; pulseira (desde 11/2026) | 1 | sim | Indicador "App do cuidador: conectado/desconectado" no site. A pulseira usa a volta para `online` para reenviar os resumos de minuto que o app perdeu. |
 | `puzzleband/<id>/comando` | só o terminal (`npm run resetar`, usuário `simulador`) | pulseira, app, site | 1 | sim | A ordem de reset não pode se perder, e quem estiver desligado (o app fechado no celular, a pulseira em outro computador) recebe ao conectar. Cada um aplica **uma vez por `id`**, então a ordem retida não é reaplicada a cada conexão. |
 | `puzzleband/<id>/comando/resposta` | app, ao aplicar uma ordem | terminal (`npm run resetar`, espera até 30 s) | 1 | não | Confirmação "App limpo". Sem retain: só interessa a quem está esperando agora. |
 | `puzzleband/<id>/resumo_minuto` | pulseira: um por minuto fechado; e o reenvio quando o app volta a ficar online | app (telas e serviço; só quem notifica grava) | 1 | não | Novo (11/2026), para o relatório em Excel. Cada minuto conta para as médias do dia e a cobertura, então não pode se perder: QoS 1 e reenvio (ver [`resumo_minuto`](#resumo_minuto-pulseira--app)). Sem retain: o retain guardaria só o último minuto, e o app grava por upsert pelo minuto, então repetir não duplica. |
 
-`status` e `app/status` são texto puro (`online` / `offline`). Os demais são
+`status` usa texto puro (`online` / `offline`). Em `app/status`, o app envia
+`{"status":"online","timestamp":"2026-12-12T20:00:00.000Z"}` e mantém
+`offline` em texto puro para a saída e o Last Will. Os demais tópicos usam
 JSON em UTF-8. Um payload **vazio** com retain apaga a mensagem retida no
-broker (é o que o `npm run resetar` faz). Quem está conectado recebe esse
-payload vazio, que é descartado como mensagem inválida.
+broker (é o que o `npm run resetar` faz). Em `app/status` ele também limpa
+a presença do cuidador no painel.
 
 ## Formato das mensagens
 
@@ -294,11 +296,11 @@ consultado em 25/11/2026). Isso não cobre 24 h. Por isso:
   minutos que ele pode ter perdido, em mensagens de até 360 minutos
   (~50 KB; o limite do Serverless é 1 MB por mensagem e 10 publicações/s por
   cliente);
-- "pode ter perdido" = desde o `offline` do app (o Last Will chega até ~90 s
+- "pode ter perdido" = desde o `offline` do app (o Last Will chega até ~23 s
   depois da queda, então começa 5 min antes) ou desde o primeiro minuto que
   a própria pulseira não conseguiu publicar (sem conexão). Um `offline`
   retido visto ao conectar (não se sabe desde quando) reenvia tudo o que há
-  na memória. O `online` repetido a cada 60 s não reenvia nada;
+  na memória. O `online` repetido a cada 5 s não reenvia nada.
 - a ordem de reset apaga os resumos guardados.
 
 Limitação: se a pulseira for reiniciada com o app offline, os minutos de
@@ -526,16 +528,24 @@ mensagens:
 |---|---|---|---|---|---|
 | Pulseira (`simulator/index.js` + `simulator/borda.js`) | `mqtts://…:8883` | limpa | 15 s | `status` = `offline` (retain) | a cada 3 s; continua processando offline, republica o histórico ao reconectar e reenvia os resumos de minuto que o app perdeu |
 | Site (`frontend/src/hooks/useBandLink.js`) | `wss://…:8084/mqtt` | limpa | padrão do mqtt.js (60 s) | não tem | a cada 3 s; só publica conectado |
-| App (`mobile/lib/services/mqtt_service.dart`) | `mqtts://…:8883` | limpa | 60 s | `app/status` = `offline` (retain, QoS 1) | automática; se a 1ª conexão falhar, tenta de novo em 2, 5, 10, 20 e 30 s |
+| App (`mobile/lib/services/mqtt_service.dart`) | `mqtts://…:8883` | limpa | 15 s | `app/status` = `offline` (retain, QoS 1) | automática; se a 1ª conexão falhar, tenta de novo em 2, 5, 10, 20 e 30 s |
 | Terminal (`simulator/resetar.js`) | `mqtts://…:8883`, MQTT 5 | limpa | padrão do mqtt.js (60 s) | não tem | não tem: roda uma vez e encerra |
 
 - O broker publica o Last Will quando a conexão cai sem DISCONNECT: na hora,
   se o socket fecha (processo morto), ou após ~1,5 × keepalive sem resposta
-  (~22 s na pulseira, ~90 s no app).
+  (~22,5 s na pulseira e no app).
 - O app usa um *client id* fixo por instalação. Assim, numa reconexão, o
   broker derruba a sessão antiga em vez de manter duas. O app também
-  republica `online` a cada 60 s, o que corrige um `offline` atrasado de uma
+  republica `online` a cada 5 s, o que corrige um `offline` atrasado de uma
   conexão antiga.
+- Ao abrir ou reconectar, o painel aceita um sinal retido com menos de
+  15 s de idade pelo horário de envio. Se o horário estiver no futuro,
+  aguarda o próximo sinal ao vivo. Ao vivo vale a hora local de recebimento.
+  O painel mostra “desconectado” ao receber `offline` ou uma mensagem vazia,
+  ou após 15 s sem sinal. Sem conexão com o broker, fica sem informação.
+- Compatibilidade com o app anterior: a pulseira e o painel ainda aceitam
+  `online` em texto puro. Para essa versão, o painel aguarda confirmação ao
+  vivo quando recebe um retido sem horário e mantém o prazo de 75 s.
 - Sessão limpa em todos: as assinaturas são refeitas a cada conexão. A
   sessão persistente foi avaliada para o `resumo_minuto` e descartada (no
   EMQX Serverless ela dura só 2 h; ver
